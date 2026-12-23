@@ -10,9 +10,9 @@ Ce projet traite un problème de vision par ordinateur, la **détection d'objets
 
 Au lieu d'un entraînement adverse naïf (alternance de meilleures réponses, comme dans un GAN), nous résolvons le jeu par **PSRO / Double Oracle** : à chaque itération, chaque joueur ajoute une meilleure réponse à sa population de stratégies, et le méta-jeu empirique est résolu par **notre implémentation de Lemke-Howson** (projet 1), comparée à Hedge et au méta-solveur uniforme. La convergence est mesurée par l'**exploitabilité** (projets 1 et 2).
 
-En 12 itérations, l'exploitabilité est divisée par 3 (de 0,94 à environ 0,3) sur les 9 exécutions. Sous une attaque nouvelle et plus forte que celles de l'entraînement, les détecteurs issus du jeu manquent 33 % à 39 % des objets, contre 77 % pour un détecteur entraîné avec des camouflages aléatoires et 96 % pour le détecteur initial (significatif sur 3 graines, tests de Wilcoxon avec correction de Holm).
+En 20 itérations, l'exploitabilité passe de 0,94 à 0,12 avec Lemke-Howson et à 0,08 avec Hedge, contre 0,23 avec le méta-solveur uniforme : résoudre le méta-jeu vers l'équilibre rapproche 2 à 3 fois plus de l'équilibre que le fictitious play. Sous une attaque nouvelle et plus forte que celles de l'entraînement, les détecteurs issus du jeu manquent 33 % à 39 % des objets, contre 77 % pour un détecteur entraîné avec des camouflages aléatoires et 96 % pour le détecteur initial (significatif sur 3 graines, tests de Wilcoxon avec correction de Holm).
 
-Les camouflages appris trompent une architecture jamais vue (MobileNetV3) dans environ 50 % des cas, contre 0,4 % sans camouflage. Mais nos résultats n'établissent pas que PSRO dépasse l'entraînement adverse naïf en robustesse finale, ni qu'un méta-solveur l'emporte à la fin, et aucune défense ne résiste hors du domaine de fonds d'entraînement (photos COCO). Enfin, tout camouflage est trouvé par un détecteur entraîné contre lui : dans ce jeu, le détecteur gagne dès qu'il peut s'adapter.
+Les camouflages appris trompent une architecture jamais vue (MobileNetV3) dans environ 50 % des cas, contre 0,4 % sans camouflage. Mais nos résultats n'établissent pas que PSRO dépasse l'entraînement adverse naïf en robustesse finale, ni que Hedge l'emporte sur Lemke-Howson, et aucune défense ne résiste hors du domaine de fonds d'entraînement (photos COCO). Enfin, tout camouflage est trouvé par un détecteur entraîné contre lui : dans ce jeu, le détecteur gagne dès qu'il peut s'adapter.
 
 ## Plan du rapport
 
@@ -173,7 +173,7 @@ Démarche « pilote d'abord », comme au projet 1 (128 × 128, 3 itérations) :
 | Élément | Valeur |
 |---|---|
 | Images | 256 × 256, fonds DTD (1 500 d'entraînement, 500 d'évaluation, disjoints) |
-| PSRO | 12 itérations ; meilleures réponses 300 pas chacune ; détecteur initial 2 000 pas ; M sur 500 scènes |
+| PSRO | 20 itérations (évaluation des sections E.3 à E.6 sur les populations à 12 itérations) ; meilleures réponses 300 pas chacune ; détecteur initial 2 000 pas ; M sur 500 scènes |
 | Méta-solveurs | Lemke-Howson, Hedge, uniforme (fictitious play) |
 | Graines | 3 par méta-solveur (9 exécutions de PSRO) |
 | Matériel | Google Colab, GPU NVIDIA T4 |
@@ -201,20 +201,21 @@ Démarche « pilote d'abord », comme au projet 1 (128 × 128, 3 itérations) :
 
 ![Exploitabilité et valeur du méta-jeu au fil des itérations (moyenne et écart-type sur 3 graines)](figures/exploitability.png)
 
-| Méta-solveur | exploitabilité, it. 1 | moyenne it. 4 à 8 | moyenne it. 10 à 12 | exploitabilité finale (it. 12) | valeur finale | exploitabilité de (x, y) dans le méta-jeu final |
-|---|---|---|---|---|---|---|
-| PSRO + Lemke-Howson | 0,94 | **0,477** | 0,297 | 0,321 ± 0,020 | 0,151 ± 0,021 | **0,000** ± 0,000 |
-| PSRO + Hedge | 0,94 | 0,489 | **0,290** | 0,199 ± 0,020 | 0,157 ± 0,034 | 0,015 ± 0,001 |
-| PSRO uniforme (fictitious play) | 0,95 | 0,531 | 0,326 | 0,311 ± 0,014 | 0,221 ± 0,007 | 0,287 ± 0,013 |
+| Méta-solveur | it. 1 | moyenne it. 4 à 8 | it. 12 | moyenne it. 16 à 20 | exploitabilité finale (it. 20) | valeur finale | exploitabilité de (x, y) dans le méta-jeu final |
+|---|---|---|---|---|---|---|---|
+| PSRO + Lemke-Howson | 0,94 | **0,477** | 0,321 | 0,176 | 0,122 ± 0,035 | 0,080 ± 0,037 | **0,000** ± 0,000 |
+| PSRO + Hedge | 0,94 | 0,489 | **0,199** | **0,121** | **0,077** ± 0,038 | 0,059 ± 0,022 | 0,015 ± 0,001 |
+| PSRO uniforme (fictitious play) | 0,95 | 0,531 | 0,311 | 0,269 | 0,228 ± 0,031 | 0,182 ± 0,004 | 0,262 ± 0,009 |
 
-*3 graines par méta-solveur. Les moyennes sur des plages d'itérations sont calculées sur les journaux des 9 exécutions.*
+*3 graines par méta-solveur. Les moyennes sur des plages d'itérations sont calculées sur les journaux des 9 exécutions. Les exécutions ont d'abord tourné 12 itérations, puis ont été prolongées à 20 depuis leurs points de reprise.*
 
-1. **PSRO converge avec les trois méta-solveurs.** L'exploitabilité passe d'environ 0,94 à environ 0,3, soit une division par 3, dans les 9 exécutions sans exception.
+1. **PSRO converge avec les trois méta-solveurs.** L'exploitabilité baisse dans les 9 exécutions sans exception : de 0,94 à 0,12 (Lemke-Howson), 0,08 (Hedge) et 0,23 (uniforme).
 2. **Un méta-solveur de Nash accélère le début.** À l'itération 3, Lemke-Howson et Hedge sont à 0,55 et 0,60, contre 0,73 pour l'uniforme ; sur les itérations 4 à 8, ils restent en avance (0,48 et 0,49 contre 0,53).
-3. **À la fin, aucun méta-solveur ne se détache.** Sur les itérations 10 à 12, les trois sont entre 0,29 et 0,33. Le 0,199 de Hedge à l'itération 12 vient d'une seule bonne itération, la même sur les trois graines : à l'itération 11, Hedge était à 0,34, au-dessus des deux autres.
-4. **Le calcul exact fait osciller le jeu.** Avec Lemke-Howson et Hedge, la valeur du méta-jeu saute (0,57 à l'itération 2, 0,08 à l'itération 3, 0,40 à l'itération 4) : chaque nouvelle stratégie peut changer tout le support de l'équilibre. Avec l'uniforme, la valeur descend sans à-coups (0,32 → 0,22), et l'exploitabilité décroît de façon monotone sur les trois graines.
-5. **L'erreur ne vient pas du méta-solveur.** La dernière colonne mesure l'exploitabilité de (x, y) *dans le méta-jeu final* : elle est nulle pour Lemke-Howson (équilibre exact), faible pour Hedge (0,015) et grande pour l'uniforme (0,287), qui ne cherche pas l'équilibre. Pourtant, l'exploitabilité dans le **vrai** jeu est la même pour les trois (environ 0,3). L'écart qui reste ne vient donc pas de la résolution du méta-jeu, mais de la **population** : les nouvelles meilleures réponses trouvent encore des stratégies que le méta-jeu ne contient pas. Résoudre le méta-jeu exactement est nécessaire pour mesurer l'équilibre, mais pas suffisant pour l'atteindre en 12 itérations.
-6. **La convergence n'est pas finie.** L'uniforme décroît encore à l'itération 12. Avec plus d'itérations, il pourrait rattraper ou dépasser les deux autres.
+3. **À 12 itérations, les trois étaient au même niveau ; à 20, l'uniforme décroche.** Sur les itérations 10 à 12, les trois étaient entre 0,29 et 0,33. Ensuite, Lemke-Howson et Hedge continuent de baisser (0,18 et 0,12 en moyenne sur les itérations 16 à 20), alors que l'uniforme plafonne vers 0,27. À l'itération 20, l'uniforme est au-dessus des deux autres sur chacune des 3 graines (0,19 à 0,26, contre 0,03 à 0,16).
+4. **Hedge et Lemke-Howson ne sont pas départagés.** Hedge finit plus bas en moyenne (0,077 contre 0,122), mais l'écart est de l'ordre d'un écart-type et Lemke-Howson est devant sur une graine sur trois (graine 2 : 0,074 contre 0,094).
+5. **Le calcul exact fait osciller le jeu.** Avec Lemke-Howson et Hedge, la valeur du méta-jeu saute (0,57 à l'itération 2, 0,08 à l'itération 3, 0,40 à l'itération 4), et l'exploitabilité remonte parfois d'une itération à l'autre (Lemke-Howson, graine 0 : 0,35 puis 0,43 aux itérations 13 et 14) : chaque nouvelle stratégie peut changer tout le support de l'équilibre. Avec l'uniforme, la valeur descend sans à-coups (0,32 → 0,18).
+6. **Résoudre le méta-jeu compte, mais pas seul.** La dernière colonne mesure l'exploitabilité de (x, y) *dans le méta-jeu final* : nulle pour Lemke-Howson (équilibre exact), faible pour Hedge (0,015), grande pour l'uniforme (0,262), qui ne cherche pas l'équilibre. Les deux méta-solveurs qui visent l'équilibre sont aussi ceux qui s'en rapprochent dans le **vrai** jeu. Mais leur exploitabilité dans le vrai jeu (0,08 à 0,12) reste bien au-dessus de leur exploitabilité dans le méta-jeu (0 à 0,015) : l'écart restant vient de la **population**, à laquelle les nouvelles meilleures réponses ajoutent encore des stratégies que le méta-jeu ne contient pas.
+7. **La valeur du jeu baisse.** À l'équilibre trouvé, le camouflage échappe au détecteur dans 6 % à 8 % des scènes (Lemke-Howson et Hedge), contre 15 % à l'itération 12. L'uniforme, qui n'est pas à l'équilibre du méta-jeu, la surestime (18 %).
 
 ### E.3 Le méta-jeu et l'équilibre
 
@@ -328,16 +329,16 @@ Non réalisé dans cette version. Le protocole prévu : imprimer les camouflages
 
 ### E.8 Temps de calcul
 
-Sur un GPU T4 (Colab), à 256 × 256 : une exécution complète de PSRO (détecteur initial + 12 itérations) dure **environ 25 minutes** (mesure de l'exécution PSRO + Lemke-Howson, graine 0), soit environ 2 minutes par itération en moyenne ; les 9 exécutions durent environ 3 h 45. Le méta-solveur est négligeable : sur 200 méta-jeux aléatoires de la taille finale (14 × 13), Lemke-Howson met **0,43 ms** en médiane (0,82 ms au plus) et Hedge (5 000 itérations) 60 ms (processeur Apple M3) ; tout le coût vient des meilleures réponses et du calcul de M. Les lignes de base, l'évaluation et le transfert n'ont pas été chronométrés précisément : ils ont tourné en plusieurs sessions Colab, interrompues par les quotas de GPU et reprises grâce aux points de reprise. Pour la même raison, l'évaluation sur fonds COCO n'a été faite que pour la graine 0.
+Sur un GPU T4 (Colab), à 256 × 256 : les 12 premières itérations d'une exécution de PSRO (détecteur initial compris) durent **environ 25 minutes** (mesure de l'exécution PSRO + Lemke-Howson, graine 0), soit environ 2 minutes par itération en moyenne ; les 9 exécutions durent environ 3 h 45. Les itérations suivantes coûtent plus cher, car M et le support du mélange de détecteurs grandissent : environ 6 minutes par itération vers l'itération 15 avec Hedge (d'après l'horodatage des journaux). Avec Hedge et l'uniforme, dont le support contient presque tous les détecteurs, la meilleure réponse du camoufleur dépassait la mémoire du GPU (15 Go) vers l'itération 14 ; elle rétropropage maintenant détecteur par détecteur, ce qui donne le même gradient avec la mémoire d'un seul détecteur. Le méta-solveur est négligeable : sur 200 méta-jeux aléatoires de la taille finale (14 × 13), Lemke-Howson met **0,43 ms** en médiane (0,82 ms au plus) et Hedge (5 000 itérations) 60 ms (processeur Apple M3) ; tout le coût vient des meilleures réponses et du calcul de M. Les lignes de base, l'évaluation et le transfert n'ont pas été chronométrés précisément : ils ont tourné en plusieurs sessions Colab, interrompues par les quotas de GPU et reprises grâce aux points de reprise. Pour la même raison, l'évaluation sur fonds COCO n'a été faite que pour la graine 0.
 
 ## Partie F : Analyse
 
 ### F.1 Ce que les résultats établissent
 
-1. **PSRO converge sur ce jeu.** L'exploitabilité est divisée par 3 en 12 itérations (de 0,94 à environ 0,3), dans les 9 exécutions.
+1. **PSRO converge sur ce jeu.** En 20 itérations, l'exploitabilité passe de 0,94 à 0,12 (Lemke-Howson) et 0,08 (Hedge), dans les 9 exécutions.
 2. **Le jeu produit des détecteurs nettement plus robustes que les défenses classiques.** Sous une attaque nouvelle et plus forte que celles de l'entraînement, les détecteurs de PSRO manquent 33 % à 39 % des objets, contre 77 % pour le détecteur augmenté et 96 % pour le détecteur initial. C'est significatif sur les 3 graines, et cela reste vrai sur des photos réelles (COCO) face aux camouflages adverses.
 3. **Une robustesse mesurée sur les attaques connues peut être illusoire.** Le détecteur augmenté est le meilleur de tous sur les motifs qu'il a vus, et l'un des pires face à une attaque qui le vise. Seul le test « red team » le révèle.
-4. **Un méta-solveur de Nash accélère les premières itérations** par rapport au méta-solveur uniforme.
+4. **Un méta-solveur qui vise l'équilibre converge mieux que le fictitious play.** Lemke-Howson et Hedge sont en avance dès les premières itérations, et à l'itération 20 ils sont 2 à 3 fois plus proches de l'équilibre que le méta-solveur uniforme (0,12 et 0,08 contre 0,23), sur chacune des 3 graines.
 5. **Lemke-Howson résout le méta-jeu exactement** (exploitabilité nulle dans le méta-jeu final), en moins d'une milliseconde. La théorie des jeux ne coûte presque rien dans ce calcul.
 6. **Dans ce jeu, le détecteur gagne s'il peut s'adapter.** Un détecteur entraîné contre un camouflage, ou contre le mélange de l'équilibre, le trouve dans plus de 99 % des cas, sur DTD comme sur COCO. Un camouflage ne trompe que les détecteurs qui ne l'ont pas encore vu.
 7. **Les camouflages appris transfèrent à une architecture inconnue** : environ 50 % de non-détection contre MobileNetV3, contre 0,4 % sans camouflage.
@@ -346,8 +347,8 @@ Sur un GPU T4 (Colab), à 256 × 256 : une exécution complète de PSRO (détect
 ### F.2 Ce qu'ils n'établissent pas
 
 1. **Que PSRO soit plus robuste que l'alternance naïve.** Au test « red team », l'alternance fait aussi bien (0,354 contre 0,33 à 0,39) et le signe du test de Wilcoxon change d'une graine à l'autre. L'avantage établi de PSRO sur l'alternance est la mémoire (point F.1.8) et la mesure d'exploitabilité, pas la robustesse finale.
-2. **Qu'un méta-solveur soit meilleur à la fin.** Sur les itérations 10 à 12, les trois sont au même niveau. Le 0,199 de Hedge à l'itération 12 vient d'une seule itération.
-3. **Que l'équilibre soit atteint.** L'exploitabilité finale reste d'environ 0,2 à 0,3. C'est une **borne inférieure**, car les meilleures réponses sont approchées : la vraie distance à l'équilibre est au moins celle-là. L'uniforme décroît encore à l'itération 12.
+2. **Que Hedge soit meilleur que Lemke-Howson.** Hedge finit plus bas en moyenne (0,077 contre 0,122), mais l'écart est de l'ordre d'un écart-type et ne va pas dans le même sens sur les 3 graines.
+3. **Que l'équilibre soit atteint.** L'exploitabilité finale reste de 0,08 à 0,23 selon le méta-solveur. C'est une **borne inférieure**, car les meilleures réponses sont approchées : la vraie distance à l'équilibre est au moins celle-là. Lemke-Howson et Hedge décroissent encore à l'itération 20.
 4. **Que les camouflages de PSRO transfèrent mieux qu'une attaque unique** : en transfert vers MobileNetV3, ils font jeu égal avec elle et avec le motif digital.
 5. **Une robustesse d'un domaine de fonds à l'autre** : sur COCO, toutes les défenses s'effondrent sous une attaque ciblée. Ce résultat ne porte que sur une graine.
 6. **Un transfert physique** : rien n'a été imprimé ni photographié.
@@ -358,13 +359,13 @@ Sur un GPU T4 (Colab), à 256 × 256 : une exécution complète de PSRO (détect
 
 **Le jeu aide**
 - Quand le défenseur doit résister à un attaquant qui s'adapte : il gagne un facteur 2 sous la pire attaque par rapport aux défenses classiques.
+- Pour choisir le méta-solveur : à 20 itérations, viser l'équilibre du méta-jeu (Lemke-Howson ou Hedge) rapproche 2 à 3 fois plus de l'équilibre du vrai jeu que le fictitious play (section E.2).
 - Quand on veut **mesurer** la robustesse : l'exploitabilité donne un chiffre, alors que l'alternance ne dit pas si l'on a fini.
 - Quand on ne veut pas oublier les anciennes attaques : la population de PSRO les garde, et l'équilibre retient d'anciens détecteurs.
 - Pour un « red team » : chaque itération de PSRO livre un camouflage qui trompe les défenses existantes. Le méta-jeu (section E.3) montre exactement quels détecteurs sont vulnérables à quels camouflages.
 
 **Le jeu n'aide pas**
 - Pour la robustesse finale, contre une alternance de même budget, dans nos expériences.
-- Pour le choix du méta-solveur : il ne change que la vitesse du début. Le passage du méta-jeu au vrai jeu domine l'erreur (section E.2, point 5).
 - Quand le domaine de déploiement diffère du domaine d'entraînement : il faut faire tourner le jeu sur des fonds du domaine visé.
 - Pour le camoufleur face à un défenseur qui s'adapte : aucun camouflage ne résiste à un détecteur entraîné contre lui. Pour la protection de la vie privée (section 1.2), cela veut dire qu'un camouflage fixe ne protège que tant qu'il n'est pas connu.
 
@@ -374,26 +375,27 @@ Sur un GPU T4 (Colab), à 256 × 256 : une exécution complète de PSRO (détect
 - Le méta-solveur : négligeable (0,43 ms).
 - Le déploiement d'un mélange de détecteurs : il faut stocker tous les détecteurs du support (5 ResNet-18 ici), mais chaque image n'en utilise qu'un, tiré selon y. Le coût par image est donc celui d'un seul détecteur.
 
-Au total, une exécution de 12 itérations dure environ 25 minutes sur un GPU T4 : le jeu reste accessible avec des moyens d'étudiant.
+Au total, une exécution de 12 itérations dure environ 25 minutes sur un GPU T4, et les itérations suivantes quelques minutes chacune : le jeu reste accessible avec des moyens d'étudiant.
 
 ### F.4 Limites
 
 - Textures numériques : pas de preuve de transfert physique (section E.7, non réalisée).
 - Scènes synthétiques (objet collé sur un fond) et silhouettes simples.
 - Détecteur à carte de chaleur à un seul objet, plus simple qu'un détecteur multi-objets.
-- Meilleures réponses approchées, à budget fixe ; 12 itérations ; 3 graines.
+- Meilleures réponses approchées, à budget fixe ; 20 itérations ; 3 graines.
+- Évaluation de robustesse et de transfert (sections E.3 à E.6) faite sur les populations à 12 itérations, avant la prolongation à 20 : elle n'a pas été refaite, faute de quota de GPU.
 - Fonds COCO : une seule graine, faute de quota de GPU.
 
 ## Conclusion
 
-Nous avons traité la détection d'objets camouflés comme un jeu à somme nulle entre un camoufleur et un détecteur, résolu par PSRO avec notre Lemke-Howson du projet 1 comme méta-solveur. Le jeu converge (exploitabilité divisée par 3), et il produit des détecteurs deux fois plus robustes que les défenses classiques face à une attaque nouvelle. Il révèle aussi que la robustesse d'un détecteur augmenté, parfaite sur les motifs connus, ne tient pas face à une attaque qui le vise.
+Nous avons traité la détection d'objets camouflés comme un jeu à somme nulle entre un camoufleur et un détecteur, résolu par PSRO avec notre Lemke-Howson du projet 1 comme méta-solveur. Le jeu converge (exploitabilité de 0,94 à 0,08–0,12 en 20 itérations), et il produit des détecteurs deux fois plus robustes que les défenses classiques face à une attaque nouvelle. Il révèle aussi que la robustesse d'un détecteur augmenté, parfaite sur les motifs connus, ne tient pas face à une attaque qui le vise.
 
-Les résultats négatifs sont aussi instructifs. À budget égal, l'entraînement adverse naïf atteint la même robustesse finale ; PSRO apporte en plus la mémoire des attaques passées et une mesure de la distance à l'équilibre. Le choix du méta-solveur ne change que la vitesse du début : l'erreur qui reste vient de la population de stratégies, pas de la résolution du méta-jeu. Et dans ce jeu, le détecteur gagne dès qu'il peut s'adapter : un camouflage ne trompe que les détecteurs qui ne l'ont pas encore vu.
+Les résultats négatifs sont aussi instructifs. À budget égal, l'entraînement adverse naïf atteint la même robustesse finale ; PSRO apporte en plus la mémoire des attaques passées et une mesure de la distance à l'équilibre. Le choix du méta-solveur compte : viser l'équilibre du méta-jeu, avec notre Lemke-Howson ou avec Hedge, rapproche 2 à 3 fois plus de l'équilibre que le fictitious play ; l'erreur qui reste vient de la population de stratégies. Et dans ce jeu, le détecteur gagne dès qu'il peut s'adapter : un camouflage ne trompe que les détecteurs qui ne l'ont pas encore vu.
 
 Les trois projets forment ainsi une suite : calculer un équilibre (projet 1), le prédire (projet 2), puis s'en servir pour un problème de vision (projet 3).
 
 Plusieurs suites sont possibles :
-- plus d'itérations, pour savoir si l'exploitabilité continue de baisser ;
+- plus d'itérations, pour savoir jusqu'où l'exploitabilité continue de baisser, et l'évaluation refaite sur les populations à 20 itérations ;
 - des meilleures réponses plus diverses (plusieurs départs, plusieurs architectures dans la population) ;
 - le jeu joué directement sur des fonds du domaine visé ;
 - un test d'impression ;

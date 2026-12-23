@@ -15,8 +15,10 @@ def best_response_texture(dets, y, bank, masks, steps=300, batch=32, lr=0.05, ge
     for _ in range(steps):
         p = sample_params(batch, gen, n_bg=len(bank), n_shapes=len(masks))
         img, m = composite(bank, torch.sigmoid(z), p, masks)
-        loss = sum(w * log_found(d(img), m).mean() for d, w in support)
-        opt.zero_grad(); loss.backward(); opt.step()
+        opt.zero_grad()
+        for d, w in support:          # one backward per detector: memory of one detector, not of the whole support (OOM at ~15)
+            (w * log_found(d(img), m).mean()).backward(retain_graph=True)
+        opt.step()
     for d, _ in support:
         d.requires_grad_(True)
     return torch.sigmoid(z).detach()

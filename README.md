@@ -28,14 +28,14 @@ Ce jeu est trop grand pour être écrit. Nous le résolvons par **PSRO / Double 
 
 ## Résultats principaux
 
-Ces résultats portent sur 9 exécutions de PSRO (3 méta-solveurs × 3 graines) de 12 itérations, sur des images 256 × 256 avec des fonds DTD. L'évaluation utilise 1 000 scènes jamais vues. Les tests sont des Wilcoxon appariés avec correction de Holm.
+Ces résultats portent sur 9 exécutions de PSRO (3 méta-solveurs × 3 graines) de 20 itérations, sur des images 256 × 256 avec des fonds DTD ; l'évaluation de robustesse et de transfert porte sur les populations à 12 itérations. L'évaluation utilise 1 000 scènes jamais vues. Les tests sont des Wilcoxon appariés avec correction de Holm.
 
 | | |
 |---|---|
-| **Convergence** | l'exploitabilité passe de 0,94 à environ 0,3 (÷ 3) dans les 9 exécutions |
+| **Convergence** | l'exploitabilité passe de 0,94 à 0,12 (Lemke-Howson) et 0,08 (Hedge), contre 0,23 pour le méta-solveur uniforme, dans les 9 exécutions |
 | **Robustesse (test « red team »)** | sous une attaque nouvelle, les détecteurs issus du jeu manquent **33 à 39 %** des objets, contre **77 %** pour un détecteur entraîné avec des camouflages aléatoires et **96 %** pour le détecteur initial |
 | **Transfert** | les camouflages appris trompent un MobileNetV3 jamais vu dans environ 50 % des cas (0,4 % sans camouflage) |
-| **Non établi** | PSRO n'est pas plus robuste que l'alternance naïve en robustesse finale ; aucun méta-solveur ne l'emporte à la fin ; aucune défense ne résiste sur des fonds d'un autre domaine (photos COCO) |
+| **Non établi** | PSRO n'est pas plus robuste que l'alternance naïve en robustesse finale ; Hedge et Lemke-Howson ne sont pas départagés ; aucune défense ne résiste sur des fonds d'un autre domaine (photos COCO) |
 | **Leçon de théorie des jeux** | tout camouflage, même le mélange de Nash, est trouvé à plus de 99 % par un détecteur entraîné contre lui : le détecteur gagne dès qu'il peut s'adapter |
 
 <p align="center">
