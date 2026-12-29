@@ -103,7 +103,7 @@ Ces meilleures réponses sont **approchées** (optimisation locale, budget fixe)
 Populations initiales : H = {bruit uniforme, couleur moyenne des fonds}
                         S = {détecteur entraîné 2 000 pas sur des objets unis}
 M ← matrice des gains de toutes les paires (sur les 500 scènes d'évaluation)
-pour k = 1 .. 12 :
+pour k = 1 .. 20 :
     (x, y) ← méta-solveur(M)                    # Lemke-Howson | Hedge | uniforme
     v ← xᵀ M y                                   # valeur du méta-jeu
     τ_k ← meilleure réponse du camoufleur à y    # B.4
@@ -122,7 +122,7 @@ sortie : les populations, M, et le dernier (x, y) — un équilibre approché
 1. **Le conflit est réellement à somme nulle** : chaque objet trouvé est un échec du camoufleur.
 2. **L'ensemble des stratégies est immense** (images, poids de réseaux) : on ne peut pas écrire la matrice du jeu, mais on sait calculer des meilleures réponses par gradient. C'est exactement le cadre de Double Oracle et PSRO.
 3. **Un mélange est plus robuste qu'une stratégie pure** : face à un mélange de détecteurs, une attaque doit tromper plusieurs réseaux à la fois.
-4. **Le coût du jeu lui-même est négligeable** : le méta-jeu fait au plus 14 × 13 cases ; Lemke-Howson le résout en millisecondes. Le coût est celui des meilleures réponses et du calcul de M.
+4. **Le coût du jeu lui-même est négligeable** : le méta-jeu fait au plus 22 × 21 cases (à 20 itérations) ; Lemke-Howson le résout en millisecondes. Le coût est celui des meilleures réponses et du calcul de M.
 
 ## Partie C : Implémentation
 
@@ -329,7 +329,7 @@ Non réalisé dans cette version. Le protocole prévu : imprimer les camouflages
 
 ### E.8 Temps de calcul
 
-Sur un GPU T4 (Colab), à 256 × 256 : les 12 premières itérations d'une exécution de PSRO (détecteur initial compris) durent **environ 25 minutes** (mesure de l'exécution PSRO + Lemke-Howson, graine 0), soit environ 2 minutes par itération en moyenne ; les 9 exécutions durent environ 3 h 45. Les itérations suivantes coûtent plus cher, car M et le support du mélange de détecteurs grandissent : environ 6 minutes par itération vers l'itération 15 avec Hedge (d'après l'horodatage des journaux). Avec Hedge et l'uniforme, dont le support contient presque tous les détecteurs, la meilleure réponse du camoufleur dépassait la mémoire du GPU (15 Go) vers l'itération 14 ; elle rétropropage maintenant détecteur par détecteur, ce qui donne le même gradient avec la mémoire d'un seul détecteur. Le méta-solveur est négligeable : sur 200 méta-jeux aléatoires de la taille finale (14 × 13), Lemke-Howson met **0,43 ms** en médiane (0,82 ms au plus) et Hedge (5 000 itérations) 60 ms (processeur Apple M3) ; tout le coût vient des meilleures réponses et du calcul de M. Les lignes de base, l'évaluation et le transfert n'ont pas été chronométrés précisément : ils ont tourné en plusieurs sessions Colab, interrompues par les quotas de GPU et reprises grâce aux points de reprise. Pour la même raison, l'évaluation sur fonds COCO n'a été faite que pour la graine 0.
+Sur un GPU T4 (Colab), à 256 × 256 : les 12 premières itérations d'une exécution de PSRO (détecteur initial compris) durent **environ 25 minutes** (mesure de l'exécution PSRO + Lemke-Howson, graine 0), soit environ 2 minutes par itération en moyenne ; les 9 exécutions durent environ 3 h 45. Les itérations suivantes coûtent plus cher, car M et le support du mélange de détecteurs grandissent : environ 6 minutes par itération vers l'itération 15 avec Hedge (d'après l'horodatage des journaux). Avec Hedge et l'uniforme, dont le support contient presque tous les détecteurs, la meilleure réponse du camoufleur dépassait la mémoire du GPU (15 Go) vers l'itération 14 ; elle rétropropage maintenant détecteur par détecteur, ce qui donne le même gradient avec la mémoire d'un seul détecteur. Le méta-solveur est négligeable : sur 200 méta-jeux aléatoires de la taille atteinte à 12 itérations (14 × 13), Lemke-Howson met **0,43 ms** en médiane (0,82 ms au plus) et Hedge (5 000 itérations) 60 ms (processeur Apple M3) ; tout le coût vient des meilleures réponses et du calcul de M. Les lignes de base, l'évaluation et le transfert n'ont pas été chronométrés précisément : ils ont tourné en plusieurs sessions Colab, interrompues par les quotas de GPU et reprises grâce aux points de reprise. Pour la même raison, l'évaluation sur fonds COCO n'a été faite que pour la graine 0.
 
 ## Partie F : Analyse
 
