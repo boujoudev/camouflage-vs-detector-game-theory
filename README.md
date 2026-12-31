@@ -5,8 +5,6 @@
 Projet final du module *Théorie des jeux*, Master 2 Informatique Visuelle (2026/2027).
 DJADI Boudjemaa, AYMEN Boukaoula, ALIOUANE Hocine.
 
-📄 Rapport complet : [`rapport/rapport.docx`](rapport/rapport.docx) (source : [`rapport/rapport.md`](rapport/rapport.md))
-
 ---
 
 ## L'idée
@@ -39,18 +37,18 @@ Ces résultats portent sur 9 exécutions de PSRO (3 méta-solveurs × 3 graines)
 | **Leçon de théorie des jeux** | tout camouflage, même le mélange de Nash, est trouvé à plus de 99 % par un détecteur entraîné contre lui : le détecteur gagne dès qu'il peut s'adapter |
 
 <p align="center">
-  <img src="rapport/figures/exploitability.png" width="90%"><br>
+  <img src="figures/exploitability.png" width="90%"><br>
   <em>Exploitabilité et valeur du méta-jeu au fil des itérations (moyenne ± écart-type sur 3 graines).</em>
 </p>
 
 <p align="center">
-  <img src="rapport/figures/gallery.png" width="90%"><br>
+  <img src="figures/gallery.png" width="90%"><br>
   <em>Camouflages de l'équilibre de Nash (ligne 1), une scène (ligne 2) et la carte de chaleur du détecteur (ligne 3).</em>
 </p>
 
 <p align="center">
-  <img src="rapport/figures/metagame.png" width="45%">
-  <img src="rapport/figures/cycling.png" width="45%"><br>
+  <img src="figures/metagame.png" width="45%">
+  <img src="figures/cycling.png" width="45%"><br>
   <em>Gauche : méta-jeu final et équilibre de Nash. Droite : l'alternance naïve oublie ses anciennes défenses.</em>
 </p>
 
@@ -71,7 +69,7 @@ notebooks/         colab_run.ipynb : toute la chaîne sur Google Colab
 app.py             démo interactive (Gradio)
 demo.command       lance la démo d'un double-clic (macOS)
 tests/             19 tests (pytest, sur CPU)
-rapport/           rapport (Markdown et Word), figures, script de conversion
+figures/           figures de ce README
 ```
 
 ## Installation
